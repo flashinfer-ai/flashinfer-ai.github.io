@@ -1,0 +1,87 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 980 510' width='980' height='510' role='img'>
+<title>Swapping the A and B inputs of the MMA</title>
+<rect width='980' height='510' fill='#ffffff'/>
+<text x='40.0' y='38.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='22' font-weight='700' fill='#24312b' text-anchor='start' dy='0.35em'>Swapping the A and B inputs of the MMA</text>
+<text x='40.0' y='68.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#617069' text-anchor='start' dy='0.35em'>The swap moves the query rows from the M dimension to the N dimension. The scores land transposed in TMEM.</text>
+<text x='185.0' y='100.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#617069' text-anchor='middle' dy='0.35em'>MMA instruction</text>
+<text x='500.0' y='100.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#617069' text-anchor='middle' dy='0.35em'>Scores in TMEM</text>
+<text x='810.0' y='100.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#617069' text-anchor='middle' dy='0.35em'>Row max and sum</text>
+<text x='60.0' y='142.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#24312b' text-anchor='start' dy='0.35em'>Not swapped: query rows on the M dimension</text>
+<text x='95.0' y='167.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12' fill='#617069' text-anchor='middle' dy='0.35em'>A</text>
+<rect x='87.0' y='176.0' width='16.0' height='40.0' rx='3' fill='#e5edfc' stroke='#2563eb' stroke-width='1.4'/>
+<text x='140.0' y='196.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='16' fill='#617069' text-anchor='middle' dy='0.35em'>×</text>
+<text x='225.0' y='179.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12' fill='#617069' text-anchor='middle' dy='0.35em'>B</text>
+<rect x='165.0' y='188.0' width='120.0' height='16.0' rx='3' fill='#fff0d7' stroke='#a56300' stroke-width='1.4'/>
+<text x='95.0' y='238.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#2563eb' text-anchor='middle' dy='0.35em'>Q tile</text>
+<text x='95.0' y='254.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#2563eb' text-anchor='middle' dy='0.35em'>M: 64 or 128 rows</text>
+<text x='225.0' y='238.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#a56300' text-anchor='middle' dy='0.35em'>KV tile</text>
+<text x='225.0' y='254.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#a56300' text-anchor='middle' dy='0.35em'>N: 128 keys</text>
+<line x1='305.0' y1='196.0' x2='413.0' y2='196.0' stroke='#899682' stroke-width='1.6' stroke-linecap='round'/>
+<polygon points='422.0,196.0 413.0,200.0 413.0,192.0' fill='#899682'/>
+<rect x='440.0' y='176.0' width='120.0' height='40.0' rx='3' fill='#edf5e8' stroke='#365c20' stroke-width='1.4'/>
+<line x1='440.0' y1='186.0' x2='560.0' y2='186.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='440.0' y1='196.0' x2='560.0' y2='196.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='440.0' y1='206.0' x2='560.0' y2='206.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<rect x='440.0' y='176.0' width='120.0' height='40.0' rx='3' fill='none' stroke='#365c20' stroke-width='1.4'/>
+<text x='500.0' y='238.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='middle' dy='0.35em'>lanes: one per query row</text>
+<text x='500.0' y='254.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='middle' dy='0.35em'>columns: one per key</text>
+<line x1='578.0' y1='196.0' x2='723.0' y2='196.0' stroke='#899682' stroke-width='1.6' stroke-linecap='round'/>
+<polygon points='732.0,196.0 723.0,200.0 723.0,192.0' fill='#899682'/>
+<rect x='750.0' y='176.0' width='120.0' height='40.0' rx='3' fill='#edf5e8' stroke='#365c20' stroke-width='1.4'/>
+<line x1='750.0' y1='186.0' x2='870.0' y2='186.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='750.0' y1='196.0' x2='870.0' y2='196.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='750.0' y1='206.0' x2='870.0' y2='206.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<rect x='750.0' y='186.0' width='120.0' height='10.0' fill='#e5edfc' stroke='#2563eb' stroke-width='1.2'/>
+<line x1='756.0' y1='191.0' x2='856.0' y2='191.0' stroke='#2563eb' stroke-width='1.4' stroke-linecap='round'/>
+<polygon points='865.0,191.0 856.0,195.0 856.0,187.0' fill='#2563eb'/>
+<rect x='750.0' y='176.0' width='120.0' height='40.0' rx='3' fill='none' stroke='#365c20' stroke-width='1.4'/>
+<text x='810.0' y='238.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='middle' dy='0.35em'>one query row: one lane, one thread</text>
+<text x='810.0' y='254.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' font-weight='700' fill='#365c20' text-anchor='middle' dy='0.35em'>the reduction happens within a thread</text>
+<text x='60.0' y='292.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#24312b' text-anchor='start' dy='0.35em'>Swapped: query rows on the N dimension</text>
+<text x='95.0' y='317.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12' fill='#617069' text-anchor='middle' dy='0.35em'>A</text>
+<rect x='87.0' y='326.0' width='16.0' height='120.0' rx='3' fill='#fff0d7' stroke='#a56300' stroke-width='1.4'/>
+<text x='140.0' y='386.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='16' fill='#617069' text-anchor='middle' dy='0.35em'>×</text>
+<text x='225.0' y='369.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12' fill='#617069' text-anchor='middle' dy='0.35em'>B</text>
+<rect x='205.0' y='378.0' width='40.0' height='16.0' rx='3' fill='#e5edfc' stroke='#2563eb' stroke-width='1.4'/>
+<text x='95.0' y='468.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#a56300' text-anchor='middle' dy='0.35em'>KV tile</text>
+<text x='95.0' y='484.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#a56300' text-anchor='middle' dy='0.35em'>M: 128 keys</text>
+<text x='225.0' y='468.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#2563eb' text-anchor='middle' dy='0.35em'>Q tile</text>
+<text x='225.0' y='484.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#2563eb' text-anchor='middle' dy='0.35em'>N: 8, 16, 24, ..., 256 rows</text>
+<line x1='305.0' y1='386.0' x2='453.0' y2='386.0' stroke='#899682' stroke-width='1.6' stroke-linecap='round'/>
+<polygon points='462.0,386.0 453.0,390.0 453.0,382.0' fill='#899682'/>
+<rect x='480.0' y='326.0' width='40.0' height='120.0' rx='3' fill='#edf5e8' stroke='#365c20' stroke-width='1.4'/>
+<line x1='480.0' y1='336.0' x2='520.0' y2='336.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='480.0' y1='346.0' x2='520.0' y2='346.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='480.0' y1='356.0' x2='520.0' y2='356.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='480.0' y1='366.0' x2='520.0' y2='366.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='480.0' y1='376.0' x2='520.0' y2='376.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='480.0' y1='386.0' x2='520.0' y2='386.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='480.0' y1='396.0' x2='520.0' y2='396.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='480.0' y1='406.0' x2='520.0' y2='406.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='480.0' y1='416.0' x2='520.0' y2='416.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='480.0' y1='426.0' x2='520.0' y2='426.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='480.0' y1='436.0' x2='520.0' y2='436.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<rect x='480.0' y='326.0' width='40.0' height='120.0' rx='3' fill='none' stroke='#365c20' stroke-width='1.4'/>
+<text x='500.0' y='468.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='middle' dy='0.35em'>lanes: one per key</text>
+<text x='500.0' y='484.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='middle' dy='0.35em'>columns: one per query row</text>
+<line x1='538.0' y1='386.0' x2='763.0' y2='386.0' stroke='#899682' stroke-width='1.6' stroke-linecap='round'/>
+<polygon points='772.0,386.0 763.0,390.0 763.0,382.0' fill='#899682'/>
+<rect x='790.0' y='326.0' width='40.0' height='120.0' rx='3' fill='#edf5e8' stroke='#365c20' stroke-width='1.4'/>
+<line x1='790.0' y1='336.0' x2='830.0' y2='336.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='790.0' y1='346.0' x2='830.0' y2='346.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='790.0' y1='356.0' x2='830.0' y2='356.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='790.0' y1='366.0' x2='830.0' y2='366.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='790.0' y1='376.0' x2='830.0' y2='376.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='790.0' y1='386.0' x2='830.0' y2='386.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='790.0' y1='396.0' x2='830.0' y2='396.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='790.0' y1='406.0' x2='830.0' y2='406.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='790.0' y1='416.0' x2='830.0' y2='416.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='790.0' y1='426.0' x2='830.0' y2='426.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<line x1='790.0' y1='436.0' x2='830.0' y2='436.0' stroke='#d9dfd6' stroke-width='1' stroke-linecap='round'/>
+<rect x='800.0' y='326.0' width='10.0' height='120.0' fill='#e5edfc' stroke='#2563eb' stroke-width='1.2'/>
+<line x1='805.0' y1='332.0' x2='805.0' y2='432.0' stroke='#2563eb' stroke-width='1.4' stroke-linecap='round'/>
+<polygon points='805.0,441.0 801.0,432.0 809.0,432.0' fill='#2563eb'/>
+<rect x='790.0' y='326.0' width='40.0' height='120.0' rx='3' fill='none' stroke='#365c20' stroke-width='1.4'/>
+<text x='810.0' y='468.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='middle' dy='0.35em'>one query row: one column, many threads</text>
+<text x='810.0' y='484.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' font-weight='700' fill='#bb5b4e' text-anchor='middle' dy='0.35em'>the reduction happens across threads</text>
+</svg>
