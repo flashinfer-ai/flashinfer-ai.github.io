@@ -2,7 +2,7 @@
 layout: post
 title: "Closing the Loop: A System for Finding and Fixing Kernel Performance Gaps in FlashInfer"
 date: 2026-12-15 00:00:00 +0000
-author: "Brandon Zhang"
+author: "Yunzhe Qiu, Brandon Zhang, Rajas Mhaskar, Kaustubh Rao, Jingfan Sun"
 body_class: technical-blog
 toc: true
 comments: true
