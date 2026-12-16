@@ -9,16 +9,62 @@ comments: true
 excerpt: "A pipeline that profiles real serving at kernel level and model level, turns each performance gap into a new kernel, a fused kernel or an upstream routing fix, and delivers it as a validated pull request."
 ---
 
+## TL;DR
+
+We built a pipeline that can repeatedly measure how FlashInfer's kernels perform on real inference serving workloads, finds where they fall short, and closes those gaps with new kernels or upstream kernel integration changes. Since mid-October it has covered five GPU architectures, from Hopper to Rubin, and five model families, and it has produced 27 new kernels in FlashInfer. Results so far:
+
+- **MiniMax M3.1 Flash in vLLM on H200:** 8–20% higher throughput and 15–56% higher per-user interactivity on an agentic workload.
+- **Qwen on RTX PRO 6000:** up to 8% faster end-to-end serving from a fused decode kernel.
+- **GLM on GB300:** about 7% faster end-to-end serving from fused mHC kernels.
+- **MiniMax M3 in SGLang on GB300:** 11–15% higher median interactivity from routing to a FlashInfer kernel that already existed.
+- **Individual kernels:** 1.4× to 4.6× faster than the best existing FlashInfer path on the calls serving makes.
+
+The rest of this post explains why we needed a system for this, shows the results in more detail, and describes how the system works.
+
+## The problem
+
 FlashInfer's kernels sit underneath open-source inference engines such as vLLM and SGLang. When a model is served through one of those engines, a large part of its GPU time is spent in attention, GEMM, mixture-of-experts, sampling and normalization kernels, and many of those kernels come from FlashInfer. Making them faster makes every model that depends on them faster.
 
-The difficulty is keeping up. Each new model family brings its own attention variant, its own quantization format and its own layer geometry. Each serving recipe turns that into a different mix of batch sizes, sequence lengths and data types. Each GPU generation changes which kernel design is fastest. The number of (model, recipe, GPU, shape) combinations that matter grows faster than a team can hand-tune kernels for them, and a kernel that was the best choice at release can fall behind without anyone noticing.
+The difficulty for FlashInfer is keeping up. Each new model family brings its own attention variant, its own quantization format and its own layer geometry. Each serving recipe turns that into a different mix of batch sizes, sequence lengths and data types. Each GPU generation changes which kernel design is fastest. The number of (model, recipe, GPU, shape) combinations that matter grows faster than a team can hand-tune kernels for them, and a kernel that was the best choice at release can fall behind without anyone noticing.
 
-Over the last two months we built a pipeline that addresses this problem. It does two things:
+Without a system, three questions are hard to answer and get answered differently each time someone asks:
 
-1. **Finds the headroom.** It profiles real serving at two levels. At kernel level, it measures each FlashInfer kernel on the calls serving makes, against the best alternative implementation and against what the hardware could theoretically achieve. At model level, it profiles the whole serving run to target operations with the highest end-to-end impact—prioritizing significant kernel headroom or fusion opportunities while skipping those with minimal overall contribution.
-2. **Closes the gap.** It turns each gap into a change (a new kernel, a fused kernel, or an upstream serve’s kernel routing fix), validates that change for correctness and performance, and delivers it as a pull request with its evidence attached.
+- **Where does FlashInfer stand?** For a given call on a given GPU, is FlashInfer's kernel ahead of or behind the engine's own kernel and other libraries, and how far is it from what the hardware allows?
+- **What matters for this model?** In an end-to-end serving run, which operations account for the GPU time, and which of them are worth improving?
+- **Is the engine using the best kernel we already have?** A faster FlashInfer kernel does nothing for a model if the engine does not call it.
 
-Since mid-October the system has covered five GPU architectures, from Hopper to Rubin, and five model families, and it has produced 27 new kernels. This post describes how it is built: what it measures, how it decides that something is a gap, how a gap becomes a change, and what has to be true before that change is proposed.
+Performance work done without shared answers to these questions is ad hoc: each engineer picks shapes, baselines and timing methods separately, and results cannot be compared across models or over time.
+
+The pipeline gives the FlashInfer engineering team one repeatable way to answer them for the models we prioritize, and to rerun the assessment when a new model is released or priorities change. It does two things:
+
+1. **Finds the headroom.** It profiles real serving at two levels. At kernel level, it measures each FlashInfer kernel on the calls serving makes, against the best alternative implementation and against what the hardware could theoretically achieve. At model level, it profiles the whole serving run to find the operations with the highest end-to-end impact.
+2. **Closes the gap.** It turns each gap into a change (a new kernel, a fused kernel, or a kernel routing fix in the upstream engine), validates that change for correctness and performance, and delivers it as a pull request with its evidence attached.
+
+The pipeline itself is internal to the FlashInfer team today. What it produces is public: the kernels ship in FlashInfer releases and are selected automatically where they are faster, and the integration changes are pull requests to vLLM and SGLang.
+
+## Results
+
+### End-to-end serving
+
+These changes started from a serving recipe and were measured end to end on it. Each number describes the stated model, recipe, GPU and load.
+
+- **MiniMax sparse attention (MSA) in vLLM on H200.** With FlashInfer's MSA kernels as the attention backend, an agentic-workload benchmark on MiniMax M3.1 Flash showed 8–20% higher throughput, 15–56% higher per-user interactivity (tokens per second per user) and 6–25% lower time to first token across concurrency levels from 1 to 24 ([#6140](https://github.com/flashinfer-ai/flashinfer/pull/6140), [#4324](https://github.com/flashinfer-ai/flashinfer/pull/4324), [vllm#66018](https://github.com/vllm-project/vllm/pull/66018)).
+- **Qwen on RTX PRO 6000.** A fused GDN decode kernel improved end-to-end serving by up to 8% ([#4481](https://github.com/flashinfer-ai/flashinfer/pull/4481)).
+- **GLM on GB300.** New fused mHC kernels improved end-to-end serving by about 7% ([#6789](https://github.com/flashinfer-ai/flashinfer/pull/6789), [#6790](https://github.com/flashinfer-ai/flashinfer/pull/6790), [#6797](https://github.com/flashinfer-ai/flashinfer/pull/6797)).
+- **MiniMax M3 in SGLang on GB300.** No new kernel was needed here. Switching the decode attention backend to a FlashInfer kernel that already existed raised median interactivity by 11–15% across the concurrency levels we measured ([sglang#47153](https://github.com/sgl-project/sglang/issues/47153), [sglang#47187](https://github.com/sgl-project/sglang/pull/47187)).
+
+### Individual kernels
+
+The table lists a few of the merged kernels as examples. Numbers are kernel-level timings on the GPU named, taken from the pull requests, and do not by themselves imply end-to-end speedups.
+
+| Kernel | GPU | Speedup vs. best in FlashInfer | Found by | PR |
+| --- | --- | --- | --- | --- |
+| FP8 GQA context attention over paged KV | GB300 | 4.55× | vs. other kernels | [#9584](https://github.com/flashinfer-ai/flashinfer/pull/9584) |
+| Block-sparse MSA decode | GB300 | 3.92× | vs. other kernels | [#9586](https://github.com/flashinfer-ai/flashinfer/pull/9586) |
+| FP8 block-scale decode GEMM | RTX PRO 6000 | 3.01× | vs. other kernels | [#9571](https://github.com/flashinfer-ai/flashinfer/pull/9571) |
+| FP8 decode GEMM with fused quantization | H200 | 1.52× | vs. other kernels | [#9583](https://github.com/flashinfer-ai/flashinfer/pull/9583) |
+| Top-p renormalization, single launch | GB300 | 5–21× across targeted cases | vs. hardware bound | [#9598](https://github.com/flashinfer-ai/flashinfer/pull/9598) |
+| Two-rank all-reduce + residual + RMSNorm | GB300 | 1.43–2.49× | vs. hardware bound | [#9736](https://github.com/flashinfer-ai/flashinfer/pull/9736) |
 
 ## Design principles
 
@@ -31,9 +77,7 @@ Four decisions shape everything else.
 
 ## How the system is organized
 
-<figure>
-  <img src="/assets/imgs/closing-the-loop/pipeline.svg" alt="Serving recipes (model, engine, GPU, workload, concurrency) feed a capture stage that records library-call logs and GPU traces. Two sources read the captures: kernel-level profiling, which compares against other kernels and the hardware bound, and model-level profiling, which looks at GPU time by operation, fusion opportunities and single kernels against the hardware bound. Both feed one list of gaps (upstream kernel routing, new kernel, fusion), which passes through benchmark problem, kernel generation and integration, then validation of correctness, kernel performance and model performance, and ends in a pull request reviewed by maintainers.">
-</figure>
+![Serving recipes (model, engine, GPU, workload, concurrency) feed a capture stage that records library-call logs and GPU traces. Two sources read the captures: kernel-level profiling, which compares against other kernels and the hardware bound, and model-level profiling, which looks at GPU time by operation, fusion opportunities and single kernels against the hardware bound. Both feed one list of gaps (upstream kernel routing, new kernel, fusion), which passes through benchmark problem, kernel generation and integration, then validation of correctness, kernel performance and model performance, and ends in a pull request reviewed by maintainers.](/assets/imgs/closing-the-loop/pipeline.svg)
 
 *Figure 1. Two sources of gaps read the same captures and feed one path from gap to pull request.*
 
@@ -41,14 +85,9 @@ The system is a workflow graph. Each stage has a defined input and output, write
 
 ## Capture
 
-A serving recipe (model, quantization, engine, GPU, workload and concurrency) is first turned into a reproducible end-to-end benchmark. Running it produces two kinds of evidence:
+A serving recipe (model, quantization, engine, GPU, workload and concurrency) is run as a reproducible end-to-end benchmark, which records every FlashInfer call with its shapes, data types and frequency, and a GPU trace of steady-state serving steps. The tools are standard profilers and logging; what matters is that everything downstream starts from these recordings and not from synthetic shapes. Where an operation's time depends on its input data, such as how tokens spread across experts, the inputs are recorded too.
 
-- **A call log.** Every FlashInfer call with its tensor shapes, data types and scalar arguments, and how often each occurs inside the measured window.
-- **A GPU trace.** A profile of steady-state serving steps, captured with Nsight Systems.
-
-For operations whose time depends on the data and not only on the shapes, such as how tokens spread across experts or how long each request's context is, the system also records the input data so that benchmarks are realistic.
-
-Logs from many recipes are consolidated into a catalog of operations and problem sizes, weighted by how often serving hit them. Representative sizes are selected from the catalog so that a few dozen cases stand in for hundreds of distinct shapes.
+Calls from many recipes are consolidated into a catalog weighted by how often serving hit them, and a few dozen representative cases are selected to stand in for hundreds of distinct shapes.
 
 ## Two sources of gaps
 
@@ -98,35 +137,10 @@ A change is proposed only after it passes these.
 
 Each failure and its fix is recorded and folded back into the workflow's rules, so the same mistake is caught automatically the next time.
 
-## What it has produced so far
-
-### From kernel-level profiling
-
-The table lists a few of the merged kernels as examples. Numbers are kernel-level timings on the GPU named, taken from the pull requests, and do not by themselves imply end-to-end speedups.
-
-| Kernel | GPU | Speedup vs. best in FlashInfer | Found by | PR |
-| --- | --- | --- | --- | --- |
-| FP8 GQA context attention over paged KV | GB300 | 4.55× | vs. other kernels | [#9584](https://github.com/flashinfer-ai/flashinfer/pull/9584) |
-| Block-sparse MSA decode | GB300 | 3.92× | vs. other kernels | [#9586](https://github.com/flashinfer-ai/flashinfer/pull/9586) |
-| FP8 block-scale decode GEMM | RTX PRO 6000 | 3.01× | vs. other kernels | [#9571](https://github.com/flashinfer-ai/flashinfer/pull/9571) |
-| FP8 decode GEMM with fused quantization | H200 | 1.52× | vs. other kernels | [#9583](https://github.com/flashinfer-ai/flashinfer/pull/9583) |
-| Top-p renormalization, single launch | GB300 | 5–21× across targeted cases | vs. hardware bound | [#9598](https://github.com/flashinfer-ai/flashinfer/pull/9598) |
-| Two-rank all-reduce + residual + RMSNorm | GB300 | 1.43–2.49× | vs. hardware bound | [#9736](https://github.com/flashinfer-ai/flashinfer/pull/9736) |
-
-Routing gaps found the same way were closed upstream, with no new kernel. As one example, for MiniMax M3 in SGLang on GB300, switching the decode attention backend to a FlashInfer kernel that already existed raised median interactivity by 11–15% across the concurrency levels we measured ([sglang#47153](https://github.com/sgl-project/sglang/issues/47153), [sglang#47187](https://github.com/sgl-project/sglang/pull/47187)).
-
-### From model-level profiling
-
-These changes started from a serving recipe and were measured end to end on it.
-
-- **MiniMax sparse attention (MSA) in vLLM on H200.** With FlashInfer's MSA kernels as the attention backend, an agentic-workload benchmark on MiniMax M3.1 Flash showed 8–20% higher throughput, 15–56% higher per-user interactivity (tokens per second per user) and 6–25% lower time to first token across concurrency levels from 1 to 24 ([#6140](https://github.com/flashinfer-ai/flashinfer/pull/6140), [#4324](https://github.com/flashinfer-ai/flashinfer/pull/4324), [vllm#66018](https://github.com/vllm-project/vllm/pull/66018)).
-- **Qwen on RTX PRO 6000.** A fused GDN decode kernel improved end-to-end serving by up to 8% ([#4481](https://github.com/flashinfer-ai/flashinfer/pull/4481)).
-- **GLM on GB300.** New fused mHC kernels improved end-to-end serving by about 7% ([#6789](https://github.com/flashinfer-ai/flashinfer/pull/6789), [#6790](https://github.com/flashinfer-ai/flashinfer/pull/6790), [#6797](https://github.com/flashinfer-ai/flashinfer/pull/6797)).
-
-These measurements describe the stated model, recipe, GPU and load.
-
 ## What comes next
 
-The system did what we built it for: it found gaps we would not have found by hand at this scale, and closed them with kernels that are now part of FlashInfer. Every change listed above started as a measurement on a real serving run and ended as a reviewed pull request. We will work with frameworks to ensure our developments get integrated upstream and that end-to-end perf gains in their production environments are observed.
+- **Upstream integration.** A kernel only helps a model once the engine calls it. We will work with the vLLM and SGLang maintainers to get these kernels routed in their recipes, and to confirm the gains in their own benchmarks.
+- **Refining the pipeline.** Integrating a generated kernel into FlashInfer and getting it through review are the slowest steps today, and we are working on both. We also want gap-finding to run on a regular schedule over a standing list of priority models, not on request.
+- **Keeping up with the ecosystem.** New model families and GPUs will keep arriving, and the pipeline is meant to rerun each time one does, so that a kernel that has fallen behind is noticed and fixed.
 
-New model families and new GPUs will keep arriving, and with each one a kernel that was the best choice at release can fall behind. The loop is meant to run each time that happens, so that FlashInfer's kernels keep pace with the models and hardware people actually serve, and we will keep extending it to more operations, engines and architectures. If a workload you serve is slow in a FlashInfer kernel, [open an issue](https://github.com/flashinfer-ai/flashinfer/issues) with the affected layers; that is the input the system starts from.
+If a workload you serve is slow in a FlashInfer kernel, [open an issue](https://github.com/flashinfer-ai/flashinfer/issues) with the affected layers; that is the input the system starts from.
